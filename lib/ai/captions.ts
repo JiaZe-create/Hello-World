@@ -14,11 +14,15 @@ export function aiConfig() {
   if (process.env.AI_GATEWAY_API_KEY) return { model: gateway(`google/${modelId}`), name: `google/${modelId}` };
   return null;
 }
+// The Lab has 60 seconds for auth, generation, saving the result and rendering.
+// All provider attempts share this budget, including the SDK's transient retry.
+const GENERATION_TIMEOUT_MS = 45_000;
+
 export async function generateCaption(prompt: string, config: NonNullable<ReturnType<typeof aiConfig>>) {
   const result = await generateText({
     model: config.model, prompt,
     maxOutputTokens: 512, maxRetries: 1,
-    abortSignal: AbortSignal.timeout(25000),
+    abortSignal: AbortSignal.timeout(GENERATION_TIMEOUT_MS),
     providerOptions: { google: { thinkingConfig: { thinkingLevel: 'low' } } },
   });
   return { caption: result.text.trim(), input_tokens: result.usage.inputTokens ?? 0, output_tokens: result.usage.outputTokens ?? 0 };
